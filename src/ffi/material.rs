@@ -361,7 +361,26 @@ pub extern "C" fn post_file_search(json_in: *const c_char, json_out: *mut c_char
         let type_uid = req.type_uid;
         let tag_uuid = req.tag_uuid;
 
-        let result = chatllm::material_search(query, top_k, min_score)?;
+        let result = match chatllm::material_search(query, top_k, min_score) {
+            Ok(result) => result,
+            // chatllm 未导出 post_material_search 时退化为本地关键词搜索，
+            // 避免整个 file_search 工具因 dlsym 失败不可用。
+            Err((code, msg)) if code == 500103 && msg.contains("dlsym failed") => {
+                let like = db::esc(&format!("%{}%", query.to_lowercase()));
+                let sql = format!(
+                    "SELECT uuid FROM material_file \
+                     WHERE deleted_at IS NULL AND (LOWER(name) LIKE {like} OR LOWER(description) LIKE {like}) \
+                     ORDER BY id DESC LIMIT {top_k}"
+                );
+                let rows = db::query(db::MATERIAL_DB, &sql)?;
+                let list: Vec<Value> = rows
+                    .into_iter()
+                    .map(|row| json!({ "uuid": row.get("uuid").cloned().unwrap_or(Value::Null) }))
+                    .collect();
+                json!({ "list": list })
+            }
+            Err(error) => return Err(error),
+        };
         let scored = result
             .get("list")
             .and_then(Value::as_array)
