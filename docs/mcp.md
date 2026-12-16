@@ -1,7 +1,7 @@
 # material_lib MCP 服务
 
-> 状态：接口文档（对应 `material_lib` 1.0.1 的 FFI）
-> 更新日期：2026-10-28
+> 状态：接口文档（对应 `material_lib` 1.0.9 的 FFI）
+> 更新日期：2026-12-15
 > 打包产物：`target/release/material_lib.dll`
 > 底层接口：`post_setup`、`post_file_*`、`post_type_*`、`post_version_*`、`post_tag_*`、`post_file_tag_*`
 
@@ -391,7 +391,9 @@ assert_eq!(ret, 0);
 ### 7.4 安全
 
 - 调用方不接触 SQL；过滤字段与更新字段都在库内白名单校验；
-- `file_search` 会把 `query` 交给 `chatllm` 做向量检索，不拼接 SQL；
+- `file_search` 优先调用 `chatllm.material_search` 做向量检索；当宿主未导出
+  `post_material_search` 时退化为库内本地关键词搜索（按 `name` / `description` 做 `LIKE`）；
+  两种路径都不拼接外部 SQL；
 - 记录内容（名称、描述、日志）可能包含用户数据，工具输出应遵循宿主的脱敏策略。
 
 ---
@@ -424,7 +426,7 @@ assert_eq!(ret, 0);
 
 | 项 | 值 |
 | --- | --- |
-| 包名 / 版本 | `material_lib` / 1.0.1 |
+| 包名 / 版本 | `material_lib` / 1.0.9 |
 | 发布产物 | `material_lib.dll` |
 | 端点数 | 24 |
 | 平台 | Windows（`platform-exports.windows`） |
@@ -435,3 +437,30 @@ assert_eq!(ret, 0);
 - 新增工具保持向后兼容；
 - 错误码只新增，不复用；
 - 工具名与 FFI-Symbol 的映射保持稳定。
+
+---
+
+## 10. 插件规范与统一 MCP 约定
+
+- 工具命名固定为 `material_` + FFI-Symbol（如 `material_file_list` → `post_file_list`）；
+- 插件包内的 `mcp.json` 声明遵守
+  [`designplugin_lib` 的 MCP 能力规范](../../designplugin_lib/docs/plugin-spec/mcp-json.md)：
+  `name` / `uuid` / `ffi_symbol`（真实导出符号，如 `post_file_list`）/ `title` /
+  `description` / `inputSchema` / `outputSchema` / `inputExample` / `outputExample` /
+  `use_ai`；`inputSchema` / `outputSchema` 必须是 JSON Schema 对象，`description` 写明
+  输入、输出与写副作用；
+- 插件和页面只通过 `material_lib` 的 MCP 工具访问素材库，不直连 `database.dll`、
+  `libostfil.dll` 或 `material.db`；项目 / 设计文件 / 版本相关能力走
+  [`workspace_lib` 的 MCP 规范](../../workspace_lib/docs/mcp.md)；
+- MCP server 统一把 `{code,data,msg}` 映射为 `content` + `structuredContent` +
+  `isError`：`code=200` 为成功，其余 `isError=true`（文本用 `msg`）；FFI `-1` / `-2`
+  视为 server 内部错误；
+- 写工具（`*_create` / `*_update` / `*_delete` / `file_tag_set` / `setup`）需在工具
+  `description` 标注副作用，建议 MCP server 串行化写操作；`setup` 幂等可启动时调用；
+- 单次请求 / 响应受 64 KiB 输出缓冲限制；`file_search` 向量路径建议超时 ≥ 30 秒，
+  普通 CRUD 10 秒量级；`user` 素材数据输出遵循宿主脱敏策略；
+- 相关规范：
+  [`workspace_lib` 插件规范 / 项目管理](../../workspace_lib/docs/mcp.md)、
+  [`info_lib`（即 `setting_lib`）MCP 规范](../../info_lib/docs/mcp.md)、
+  [`designsoft_lib` MCP 规范](../../designsoft_lib/docs/mcp.md)。
+
