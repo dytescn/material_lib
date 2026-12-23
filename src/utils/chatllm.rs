@@ -9,7 +9,7 @@ const CHATLLM_LIB: &str = "./libary/chatllm.dll";
 const CHATLLM_LIB: &str = "./libary/chatllm.so";
 #[cfg(target_os = "macos")]
 const CHATLLM_LIB: &str = "./libary/chatllm.dylib";
-const OUT_BUF_SIZE: usize = 65536;
+const OUT_BUF_SIZE: usize = 1024 * 1024;
 
 type FfiFn = unsafe extern "C" fn(*const c_char, *mut c_char) -> c_int;
 

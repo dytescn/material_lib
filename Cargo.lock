@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "material_lib"
-version = "1.0.4"
+version = "1.0.11"
 dependencies = [
  "libloading",
  "serde",

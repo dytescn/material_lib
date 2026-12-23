@@ -4,6 +4,8 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
 use std::ffi::{c_char, c_int};
+use std::fs;
+use std::path::Path;
 
 const FILE_FIELDS: &[&str] = &[
     "project_uid",
@@ -294,6 +296,315 @@ pub extern "C" fn post_setup(json_in: *const c_char, json_out: *mut c_char) -> c
         }
 
         Ok(json!({ "tables": 5, "indexes": indexes.len() }))
+    })
+}
+
+// ---------------------------------------------------------------------------
+// material format / preview
+// ---------------------------------------------------------------------------
+
+/// 素材格式规范：`(kind, label, preview, extensions, mimes)`。
+///
+/// 素材内容只包含图片、SVG 矢量、字体、视频、音频五类；设计工程文件
+/// （cdr / psd / ai 等）由 workspace 管理，压缩包与其它文档不属于素材。
+pub const MATERIAL_FORMATS: &[(&str, &str, &str, &[&str], &[&str])] = &[
+    (
+        "image",
+        "图片",
+        "image",
+        &["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"],
+        &[
+            "image/png",
+            "image/jpeg",
+            "image/gif",
+            "image/webp",
+            "image/bmp",
+            "image/x-icon",
+        ],
+    ),
+    (
+        "svg",
+        "SVG 矢量",
+        "image",
+        &["svg"],
+        &["image/svg+xml"],
+    ),
+    (
+        "font",
+        "字体",
+        "font",
+        &["ttf", "otf", "woff", "woff2"],
+        &["font/ttf", "font/otf", "font/woff", "font/woff2"],
+    ),
+    (
+        "video",
+        "视频",
+        "video",
+        &["mp4", "webm", "mov", "m4v"],
+        &["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"],
+    ),
+    (
+        "audio",
+        "音频",
+        "audio",
+        &["mp3", "wav", "ogg", "m4a", "flac"],
+        &[
+            "audio/mpeg",
+            "audio/wav",
+            "audio/ogg",
+            "audio/mp4",
+            "audio/flac",
+        ],
+    ),
+];
+
+/// 扩展名 → 素材格式规范：`(kind, label, preview)`；不在规范内返回 `None`。
+pub fn classify_format(ext: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    let ext = ext.trim().trim_start_matches('.').to_ascii_lowercase();
+    for &(kind, label, preview, exts, _) in MATERIAL_FORMATS {
+        if exts.contains(&ext.as_str()) {
+            return Some((kind, label, preview));
+        }
+    }
+    None
+}
+
+/// 扩展名 → 默认 MIME 类型（与 ostfil 的 content_type 映射保持一致）。
+pub fn mime_of_ext(ext: &str) -> &'static str {
+    match ext.trim().trim_start_matches('.').to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "ico" => "image/x-icon",
+        "svg" => "image/svg+xml",
+        "ttf" => "font/ttf",
+        "otf" => "font/otf",
+        "woff" => "font/woff",
+        "woff2" => "font/woff2",
+        "mp4" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
+        "m4v" => "video/x-m4v",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "ogg" => "audio/ogg",
+        "m4a" => "audio/mp4",
+        "flac" => "audio/flac",
+        _ => "application/octet-stream",
+    }
+}
+
+/// 扩展名只允许字母数字，避免拼接文件名时出现路径穿越。
+fn is_safe_ext(ext: &str) -> bool {
+    !ext.is_empty() && ext.len() <= 16 && ext.chars().all(|ch| ch.is_ascii_alphanumeric())
+}
+
+/// 校验 v4 UUID 形态（36 字符，8-4-4-4-12）。
+fn is_uuid(text: &str) -> bool {
+    if text.len() != 36 {
+        return false;
+    }
+    text.chars().enumerate().all(|(index, ch)| match index {
+        8 | 13 | 18 | 23 => ch == '-',
+        _ => ch.is_ascii_hexdigit(),
+    })
+}
+
+/// 从 `/assets/<name>.<ext>` 这类 URL 取小写扩展名。
+fn ext_from_url(url: &str) -> String {
+    let path = url.split(['?', '#']).next().unwrap_or("");
+    let file = path.rsplit('/').next().unwrap_or("");
+    let ext = match file.rsplit_once('.') {
+        Some((_, ext)) => ext.to_ascii_lowercase(),
+        None => String::new(),
+    };
+    if is_safe_ext(&ext) {
+        ext
+    } else {
+        String::new()
+    }
+}
+
+/// 读取 `./storage/<fuid>/info.json`（ostfil 元数据）；缺失时返回 `None`。
+fn storage_info(fuid: &str) -> Option<Value> {
+    if !is_uuid(fuid) {
+        return None;
+    }
+    let path = Path::new("storage").join(fuid).join("info.json");
+    let text = fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+/// 把 `./storage/<fuid>/original` 发布到 `./web/assets/<fuid>.<ext>`，返回访问 URL。
+///
+/// cyctron 只静态服务 `web/` 目录；字体 / 视频 / 音频等原文件不在 `web/assets`
+/// 时无法被浏览器加载，这里按需复制一次，已存在则直接复用。
+fn publish_asset(fuid: &str, ext: &str) -> Option<String> {
+    if !is_uuid(fuid) || !is_safe_ext(ext) {
+        return None;
+    }
+    let assets = Path::new("web").join("assets");
+    let name = format!("{}.{}", fuid, ext);
+    let target = assets.join(&name);
+    if !target.is_file() {
+        let source = Path::new("storage").join(fuid).join("original");
+        if !source.is_file() {
+            return None;
+        }
+        fs::create_dir_all(&assets).ok()?;
+        fs::copy(&source, &target).ok()?;
+    }
+    Some(format!("/assets/{}", name))
+}
+
+/// 素材内容格式规范清单。
+#[no_mangle]
+pub extern "C" fn post_format_list(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    handle(json_in, json_out, || {
+        let _: SetupReq = parse_optional(json_in)?;
+        let formats: Vec<Value> = MATERIAL_FORMATS
+            .iter()
+            .map(|&(kind, label, preview, exts, mimes)| {
+                json!({
+                    "kind": kind,
+                    "label": label,
+                    "preview": preview,
+                    "extensions": exts,
+                    "mimes": mimes,
+                })
+            })
+            .collect();
+        Ok(json!({ "formats": formats, "total": formats.len() }))
+    })
+}
+
+/// 素材预览信息：返回格式、预览方式与可直接加载的 URL。
+///
+/// 图片 / SVG 直接使用封面（即原文件）URL；字体 / 视频 / 音频等需要从
+/// ostfil 存储按需发布到 `web/assets`，返回 `/assets/<fuid>.<ext>`。
+#[no_mangle]
+pub extern "C" fn post_file_preview(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    handle(json_in, json_out, || {
+        let req: LocateReq = parse_input(json_in)?;
+        let base = locate(req.id, req.uuid.as_deref())?;
+        let where_sql = format!("{} AND {}", base, deleted_clause(req.include_deleted));
+        let mut file = json_row(db::MATERIAL_DB, "material_file", &where_sql)?;
+
+        // 附带类型名称（缺失时忽略）。
+        if let Some(type_uid) = file
+            .get("type_uid")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+        {
+            if let Ok(rows) = db::query(
+                db::MATERIAL_DB,
+                &format!(
+                    "SELECT type_name FROM material_type WHERE uuid = {} AND deleted_at IS NULL LIMIT 1",
+                    db::esc(&type_uid)
+                ),
+            ) {
+                if let Some(name) = rows
+                    .into_iter()
+                    .next()
+                    .and_then(|row| row.get("type_name").cloned())
+                {
+                    if let Some(obj) = file.as_object_mut() {
+                        obj.insert("type_name".to_string(), name);
+                    }
+                }
+            }
+        }
+
+        let cover = file
+            .get("cover")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let fuid = if cover.is_empty() {
+            String::new()
+        } else {
+            db::query(
+                db::MATERIAL_DB,
+                &format!(
+                    "SELECT fuid FROM material_version WHERE cover = {} AND deleted_at IS NULL ORDER BY id DESC LIMIT 1",
+                    db::esc(&cover)
+                ),
+            )?
+            .into_iter()
+            .next()
+            .and_then(|row| row.get("fuid").and_then(Value::as_str).map(str::to_string))
+            .unwrap_or_default()
+            .trim()
+            .to_string()
+        };
+
+        let info = if fuid.is_empty() {
+            None
+        } else {
+            storage_info(&fuid)
+        };
+        let ext = if !fuid.is_empty() {
+            info.as_ref()
+                .and_then(|item| item.get("extra"))
+                .and_then(Value::as_str)
+                .map(|value| value.trim().trim_start_matches('.').to_ascii_lowercase())
+                .filter(|value| is_safe_ext(value))
+                .unwrap_or_default()
+        } else {
+            ext_from_url(&cover)
+        };
+        let (format, label, preview, supported) = match classify_format(&ext) {
+            Some((kind, label, preview)) => (kind, label, preview, true),
+            None => ("other", "其他", "none", false),
+        };
+        let mime = info
+            .as_ref()
+            .and_then(|item| item.get("content_type"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                if ext.is_empty() {
+                    String::new()
+                } else {
+                    mime_of_ext(&ext).to_string()
+                }
+            });
+        let size = info
+            .as_ref()
+            .and_then(|item| item.get("size"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        // 图片 / SVG 的封面就是素材原文件；其它格式按需从 storage 发布到 web/assets。
+        let url = if (format == "image" || format == "svg") && !cover.is_empty() {
+            cover.clone()
+        } else {
+            publish_asset(&fuid, &ext).unwrap_or_default()
+        };
+
+        Ok(json!({
+            "uuid": file.get("uuid").cloned().unwrap_or(Value::Null),
+            "name": file.get("name").cloned().unwrap_or(Value::Null),
+            "description": file.get("description").cloned().unwrap_or(Value::Null),
+            "type_uid": file.get("type_uid").cloned().unwrap_or(Value::Null),
+            "type_name": file.get("type_name").cloned().unwrap_or_else(|| json!("")),
+            "cover": cover,
+            "fuid": fuid,
+            "format": format,
+            "label": label,
+            "preview": preview,
+            "supported": supported,
+            "ext": ext,
+            "mime": mime,
+            "size": size,
+            "url": url,
+        }))
     })
 }
 
@@ -690,6 +1001,26 @@ pub extern "C" fn post_version_get(json_in: *const c_char, json_out: *mut c_char
 pub extern "C" fn post_version_create(json_in: *const c_char, json_out: *mut c_char) -> c_int {
     handle(json_in, json_out, || {
         let req: CreateReq = parse_input(json_in)?;
+        // 素材格式规范：fuid 能在本地 storage 读到扩展名时，拒绝不在素材白名单内的格式。
+        if let Some(fuid) = req
+            .fuid
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            if let Some(info) = storage_info(fuid) {
+                let ext = info
+                    .get("extra")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .trim_start_matches('.')
+                    .to_ascii_lowercase();
+                if !ext.is_empty() && classify_format(&ext).is_none() {
+                    return Err((400104, format!("unsupported material format: {}", ext)));
+                }
+            }
+        }
         let uuid = req
             .uuid
             .filter(|s| !s.is_empty())
@@ -1128,5 +1459,39 @@ mod tests {
         let mut set = Map::new();
         set.insert("bad".to_string(), json!("x"));
         assert!(matches!(build_set(&set, TAG_FIELDS), Err((400104, _))));
+    }
+
+    #[test]
+    fn classify_format_covers_material_formats() {
+        assert_eq!(classify_format("png").map(|f| (f.0, f.2)), Some(("image", "image")));
+        assert_eq!(classify_format(".JPG").map(|f| f.0), Some("image"));
+        assert_eq!(classify_format("svg").map(|f| (f.0, f.2)), Some(("svg", "image")));
+        assert_eq!(classify_format("woff2").map(|f| (f.0, f.2)), Some(("font", "font")));
+        assert_eq!(classify_format("mp4").map(|f| f.0), Some("video"));
+        assert_eq!(classify_format("mp3").map(|f| f.0), Some("audio"));
+        assert_eq!(classify_format("exe"), None);
+        assert_eq!(classify_format(""), None);
+    }
+
+    #[test]
+    fn mime_of_ext_maps_known_types() {
+        assert_eq!(mime_of_ext("svg"), "image/svg+xml");
+        assert_eq!(mime_of_ext("WOFF2"), "font/woff2");
+        assert_eq!(mime_of_ext("mp4"), "video/mp4");
+        assert_eq!(mime_of_ext("mp3"), "audio/mpeg");
+        assert_eq!(mime_of_ext("exe"), "application/octet-stream");
+    }
+
+    #[test]
+    fn format_helpers_guard_paths() {
+        assert!(is_uuid("9f248eac-db86-465b-94c4-285929bc35e1"));
+        assert!(!is_uuid("../etc/passwd"));
+        assert!(!is_uuid("9f248eac-db86-465b-94c4-285929bc35e"));
+        assert!(is_safe_ext("woff2"));
+        assert!(!is_safe_ext("../woff2"));
+        assert_eq!(ext_from_url("/assets/a.mp4?x=1"), "mp4");
+        assert_eq!(ext_from_url("/assets/a.SVG"), "svg");
+        assert_eq!(ext_from_url(""), "");
+        assert_eq!(ext_from_url("/assets/../../etc/passwd"), "");
     }
 }

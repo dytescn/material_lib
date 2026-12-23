@@ -1,11 +1,11 @@
 # material_lib MCP 服务
 
-> 状态：接口文档（对应 `material_lib` 1.0.9 的 FFI）
-> 更新日期：2026-12-15
+> 状态：接口文档（对应 `material_lib` 1.0.11 的 FFI）
+> 更新日期：2026-12-21
 > 打包产物：`target/release/material_lib.dll`
-> 底层接口：`post_setup`、`post_file_*`、`post_type_*`、`post_version_*`、`post_tag_*`、`post_file_tag_*`
+> 底层接口：`post_setup`、`post_format_list`、`post_file_*`、`post_type_*`、`post_version_*`、`post_tag_*`、`post_file_tag_*`
 
-本文把 `material_lib` 的 24 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
+本文把 `material_lib` 的 26 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
 错误语义与实现注意事项。MCP server 由宿主实现，底层通过 FFI 调用
 `material_lib.dll`，也可以让 server 直接依赖本 crate 的 `rlib`。
 
@@ -44,8 +44,8 @@ int post_file_list(const char *json_in, char *json_out);
 | 项 | 约定 |
 | --- | --- |
 | `json_in` | NUL 结尾 UTF-8 JSON；`setup` 可为空 / `null` |
-| `json_out` | 至少 65536 字节（含结尾 NUL） |
-| 返回值 | `0` 已写入；`-1` 输出指针为空；`-2` 输出超过 64 KiB |
+| `json_out` | 至少 1 MB 字节（含结尾 NUL） |
+| 返回值 | `0` 已写入；`-1` 输出指针为空；`-2` 输出超过 1 MB |
 | 字段命名 | `snake_case` |
 | 分页 | `page` 从 1 开始；`page_size` 默认 20、上限 100 |
 | 时间 | 本地时间字符串（`datetime('now','localtime')`） |
@@ -64,7 +64,7 @@ int post_file_list(const char *json_in, char *json_out);
 | `409100` | 唯一键冲突（`uuid`、`type_name`） |
 | `500100` | 打开数据库失败 |
 | `500101` | SQL 执行失败 |
-| `500102` | 输出超过 64 KiB |
+| `500102` | 输出超过 1 MB |
 | `500103` | `chatllm.material_search` 调用失败 |
 
 ---
@@ -200,15 +200,62 @@ int post_file_list(const char *json_in, char *json_out);
 - `source` 默认 `manual`；`confidence` 默认 1.0，范围 0–1；
 - 返回该素材的最新标签列表。
 
+### 3.8 素材格式规范（`format_list` / `file_preview`）
+
+素材内容只包含以下五类格式（其它文件——设计工程文件 `cdr` / `psd` / `ai` 等由
+`workspace_lib` 管理，压缩包与普通文档——不属于素材内容）：
+
+| kind | label | 扩展名 | preview | MIME |
+| --- | --- | --- | --- | --- |
+| `image` | 图片 | `png` `jpg` `jpeg` `gif` `webp` `bmp` `ico` | `image` | `image/*` |
+| `svg` | SVG 矢量 | `svg` | `image` | `image/svg+xml` |
+| `font` | 字体 | `ttf` `otf` `woff` `woff2` | `font` | `font/*` |
+| `video` | 视频 | `mp4` `webm` `mov` `m4v` | `video` | `video/*` |
+| `audio` | 音频 | `mp3` `wav` `ogg` `m4a` `flac` | `audio` | `audio/*` |
+
+- `format_list`：返回上述规范 `{ formats: [{ kind, label, preview, extensions, mimes }], total: 5 }`；
+- `file_preview`：入参 `{ id }` 或 `{ uuid }`（`LocateReq`），返回单个素材的预览信息：
+
+```json
+{
+  "uuid": "...",
+  "name": "Inter Regular（400，@fontsource）",
+  "type_uid": "...",
+  "type_name": "字体",
+  "description": "...",
+  "cover": "/assets/<cover>.svg",
+  "fuid": "<ostfil 存储 uuid>",
+  "format": "font",
+  "label": "字体",
+  "preview": "font",
+  "supported": true,
+  "ext": "woff2",
+  "mime": "font/woff2",
+  "size": 23184,
+  "url": "/assets/<fuid>.woff2"
+}
+```
+
+- 图片 / SVG：封面（`cover`）就是素材原文件，`url` 直接返回 `cover`；
+- 字体 / 视频 / 音频：从 `./storage/<fuid>/original` 按需复制到
+  `./web/assets/<fuid>.<ext>`（已存在则复用），`url` 返回 `/assets/<fuid>.<ext>`；
+  cyctron 只静态服务 `web/` 目录，这是浏览器能够加载原文件的路径；
+- 不在规范内的格式：`format = "other"`、`preview = "none"`、`supported = false`，
+  `url` 为空或发布后的文件地址（仅可打开，不可内嵌预览）；
+- `version_create` 在 `fuid` 能于本地 storage 读到扩展名时，会拒绝不在规范内的格式
+  （`400104 unsupported material format: <ext>`）。
+
 ---
 
-## 4. 工具清单（24）
+## 4. 工具清单（26）
 
 | 工具 | FFI-Symbol | 说明 | 输入 |
 | --- | --- | --- | --- |
 | `material_setup` | `setup` | 建 5 张表与 17 个索引（幂等） | 空 / `null` |
+| `material_format_list` | `format_list` | 素材格式规范（图片 / SVG / 字体 / 视频 / 音频） | 空 / `null` |
 | `material_file_list` | `file_list` | 素材分页列表 | `ListReq` |
 | `material_file_get` | `file_get` | 素材详情 | `LocateReq` |
+| `material_file_preview` | `file_preview` | 素材预览信息与可访问 URL | `LocateReq` |
 | `material_file_create` | `file_create` | 新建素材（`name` 必填） | `CreateReq` |
 | `material_file_update` | `file_update` | 更新素材（平铺字段） | `LocateReq` + 文件字段 |
 | `material_file_delete` | `file_delete` | 软 / 硬删除素材 | `DeleteReq` |
@@ -344,6 +391,8 @@ int post_file_list(const char *json_in, char *json_out);
 | 工具类型 | `data` |
 | --- | --- |
 | `setup` | `{ "tables": 5, "indexes": 17 }` |
+| `format_list` | `{ "formats": [], "total": 5 }` |
+| `file_preview` | 素材预览信息（`format` / `preview` / `ext` / `mime` / `size` / `url` …） |
 | `*_list` | `{ "list": [], "page": 1, "page_size": 20, "total": 0 }` |
 | `*_get` / `*_update` | 单条记录 |
 | `*_create` | `{ "id": 1, "uuid": "..." }` |
@@ -368,7 +417,7 @@ let lib = unsafe { Library::new("material_lib.dll")? };
 let f: Symbol<unsafe extern "C" fn(*const c_char, *mut c_char) -> i32> =
     unsafe { lib.get(b"post_file_list\0")? };
 let input = CString::new(r#"{"page":1,"page_size":20}"#)?;
-let mut out = vec![0 as c_char; 64 * 1024];
+let mut out = vec![0 as c_char; 1024 * 1024];
 let ret = unsafe { f(input.as_ptr(), out.as_mut_ptr()) };
 assert_eq!(ret, 0);
 ```
@@ -377,7 +426,7 @@ assert_eq!(ret, 0);
 
 ### 7.2 缓冲区
 
-- 固定 **64 KiB**（含 NUL）；
+- 固定 **1 MB**（含 NUL，与 cyctron 插件输出缓冲一致）；
 - `-2` 时不保证内容完整，应扩容重试或报内部错误；
 - `-1` 表示 `json_out` 为空，属于 server 编码错误。
 
@@ -394,6 +443,8 @@ assert_eq!(ret, 0);
 - `file_search` 优先调用 `chatllm.material_search` 做向量检索；当宿主未导出
   `post_material_search` 时退化为库内本地关键词搜索（按 `name` / `description` 做 `LIKE`）；
   两种路径都不拼接外部 SQL；
+- `file_preview` 可能把 `./storage/<fuid>/original` 复制到 `./web/assets/<fuid>.<ext>`
+  （仅允许合法 UUID 与字母数字扩展名，已存在则复用），属于可接受的写副作用；
 - 记录内容（名称、描述、日志）可能包含用户数据，工具输出应遵循宿主的脱敏策略。
 
 ---
@@ -426,11 +477,11 @@ assert_eq!(ret, 0);
 
 | 项 | 值 |
 | --- | --- |
-| 包名 / 版本 | `material_lib` / 1.0.9 |
+| 包名 / 版本 | `material_lib` / 1.0.11 |
 | 发布产物 | `material_lib.dll` |
-| 端点数 | 24 |
+| 端点数 | 26 |
 | 平台 | Windows（`platform-exports.windows`） |
-| 输出缓冲 | 64 KiB |
+| 输出缓冲 | 1 MB |
 
 升级时：
 
@@ -457,7 +508,7 @@ assert_eq!(ret, 0);
   视为 server 内部错误；
 - 写工具（`*_create` / `*_update` / `*_delete` / `file_tag_set` / `setup`）需在工具
   `description` 标注副作用，建议 MCP server 串行化写操作；`setup` 幂等可启动时调用；
-- 单次请求 / 响应受 64 KiB 输出缓冲限制；`file_search` 向量路径建议超时 ≥ 30 秒，
+- 单次请求 / 响应受 1 MB 输出缓冲限制；`file_search` 向量路径建议超时 ≥ 30 秒，
   普通 CRUD 10 秒量级；`user` 素材数据输出遵循宿主脱敏策略；
 - 相关规范：
   [`workspace_lib` 插件规范 / 项目管理](../../workspace_lib/docs/mcp.md)、

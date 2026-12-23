@@ -2,8 +2,8 @@ use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use std::ffi::{c_char, c_int, CStr};
 
-/// 与 database.dll / cyctron 保持一致的输出缓冲上限。
-pub const MAX_OUTPUT_LEN: usize = 65536;
+/// 与 cyctron 插件输出缓冲区（1 MB）及 database.dll 保持一致。
+pub const MAX_OUTPUT_LEN: usize = 1024 * 1024;
 
 pub fn parse_input<T: DeserializeOwned>(ptr: *const c_char) -> Result<T, (i32, String)> {
     if ptr.is_null() {
@@ -25,7 +25,7 @@ pub fn write_json_out(json_out: *mut c_char, value: Value) -> c_int {
     let text = value.to_string();
     let bytes = text.as_bytes();
     if bytes.len() + 1 > MAX_OUTPUT_LEN {
-        let fallback = r#"{"code":500102,"data":{},"msg":"response exceeds 64KB"}"#;
+        let fallback = r#"{"code":500102,"data":{},"msg":"response exceeds 1MB"}"#;
         unsafe {
             std::ptr::copy_nonoverlapping(fallback.as_ptr(), json_out as *mut u8, fallback.len());
             *json_out.add(fallback.len()) = 0;
