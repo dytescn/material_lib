@@ -1,7 +1,7 @@
 {
   "name": "material_lib",
   "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "material database capability",
   "keywords": [
     "material",
@@ -12,17 +12,30 @@
   "type": "sys",
   "license": "MIT",
   "platform-exports": {
-    "windows": {
+    "windows_x64": {
       "./target/release/material_lib.dll": "material_lib.dll",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     },
-    "linux": {
+    "linux_x64": {
       "./target/release/libmaterial_lib.so": "material_lib.so",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     },
-    "macos": {
+    "linux_arm64": {
+      "./target/release/libmaterial_lib.so": "material_lib.alib",
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
+    },
+    "macos_x64": {
       "./target/release/libmaterial_lib.dylib": "material_lib.dylib",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
+    },
+    "macos_arm64": {
+      "./target/release/libmaterial_lib.dylib": "material_lib.dylib",
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     }
   },
   "dependencies-sys": {

@@ -1,0 +1,1591 @@
+{
+  "tools": [
+    {
+      "name": "material_setup",
+      "ffi_symbol": "post_setup",
+      "title": "建 5 张表与 17 个索引（幂等）",
+      "description": "建 5 张表与 17 个索引（幂等）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_setup"
+    },
+    {
+      "name": "material_format_list",
+      "ffi_symbol": "post_format_list",
+      "title": "素材格式规范（图片 / SVG / 字体 / 视频 / 音频）",
+      "description": "素材格式规范（图片 / SVG / 字体 / 视频 / 音频）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_format_list"
+    },
+    {
+      "name": "material_file_list",
+      "ffi_symbol": "post_file_list",
+      "title": "素材分页列表",
+      "description": "素材分页列表；入参结构：ListReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 100"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "素材文件 / 类型过滤"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "按项目过滤（文件）"
+          },
+          "tag_uuid": {
+            "type": "string",
+            "description": "按标签过滤（文件）"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "按设计文件过滤（版本）"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "按存储编号过滤（版本）"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "名称 / 描述模糊匹配"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_list"
+    },
+    {
+      "name": "material_file_get",
+      "ffi_symbol": "post_file_get",
+      "title": "素材详情",
+      "description": "素材详情；入参结构：LocateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_get"
+    },
+    {
+      "name": "material_file_preview",
+      "ffi_symbol": "post_file_preview",
+      "title": "素材预览信息与可访问 URL",
+      "description": "素材预览信息与可访问 URL；入参结构：LocateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_preview"
+    },
+    {
+      "name": "material_file_create",
+      "ffi_symbol": "post_file_create",
+      "title": "新建素材（name 必填）",
+      "description": "新建素材（name 必填）；入参结构：CreateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "文件名称；file_create 必填"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "关联项目"
+          },
+          "organ_uid": {
+            "type": "string",
+            "description": "关联组织"
+          },
+          "flow_uid": {
+            "type": "string",
+            "description": "关联流程"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "关联类型"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "创建人"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_create"
+    },
+    {
+      "name": "material_file_update",
+      "ffi_symbol": "post_file_update",
+      "title": "更新素材（平铺字段）",
+      "description": "更新素材（平铺字段）；入参结构：LocateReq + 文件字段",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          },
+          "name": {
+            "type": "string",
+            "description": "文件名称；file_create 必填"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "关联项目"
+          },
+          "organ_uid": {
+            "type": "string",
+            "description": "关联组织"
+          },
+          "flow_uid": {
+            "type": "string",
+            "description": "关联流程"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "关联类型"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "创建人"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_update"
+    },
+    {
+      "name": "material_file_delete",
+      "ffi_symbol": "post_file_delete",
+      "title": "软 / 硬删除素材",
+      "description": "软 / 硬删除素材；入参结构：DeleteReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_delete"
+    },
+    {
+      "name": "material_file_search",
+      "ffi_symbol": "post_file_search",
+      "title": "语义搜索（调 chatllm）",
+      "description": "语义搜索（调 chatllm）；入参结构：FileSearchReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "搜索文本（必填）"
+          },
+          "top_k": {
+            "type": "integer",
+            "description": "默认 5，范围 1–50"
+          },
+          "min_score": {
+            "type": "number",
+            "description": "默认 0.2"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "结果过滤"
+          },
+          "tag_uuid": {
+            "type": "string",
+            "description": "结果过滤"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_search"
+    },
+    {
+      "name": "material_type_list",
+      "ffi_symbol": "post_type_list",
+      "title": "类型分页列表",
+      "description": "类型分页列表；入参结构：ListReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 100"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "素材文件 / 类型过滤"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "按项目过滤（文件）"
+          },
+          "tag_uuid": {
+            "type": "string",
+            "description": "按标签过滤（文件）"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "按设计文件过滤（版本）"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "按存储编号过滤（版本）"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "名称 / 描述模糊匹配"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_type_list"
+    },
+    {
+      "name": "material_type_get",
+      "ffi_symbol": "post_type_get",
+      "title": "类型详情",
+      "description": "类型详情；入参结构：LocateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_type_get"
+    },
+    {
+      "name": "material_type_create",
+      "ffi_symbol": "post_type_create",
+      "title": "新建类型（type_name 必填）",
+      "description": "新建类型（type_name 必填）；入参结构：CreateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "type_name": {
+            "type": "string",
+            "description": "类型名称；type_create 必填"
+          },
+          "icon": {
+            "type": "string",
+            "description": "类型图标"
+          }
+        },
+        "required": [
+          "type_name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_type_create"
+    },
+    {
+      "name": "material_type_update",
+      "ffi_symbol": "post_type_update",
+      "title": "更新类型",
+      "description": "更新类型；入参结构：LocateReq + type_name / icon",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          },
+          "type_name": {
+            "type": "string",
+            "description": "类型名称；type_create 必填"
+          },
+          "icon": {
+            "type": "string",
+            "description": "类型图标"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_type_update"
+    },
+    {
+      "name": "material_type_delete",
+      "ffi_symbol": "post_type_delete",
+      "title": "删除类型",
+      "description": "删除类型；入参结构：DeleteReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_type_delete"
+    },
+    {
+      "name": "material_version_list",
+      "ffi_symbol": "post_version_list",
+      "title": "版本分页列表",
+      "description": "版本分页列表；入参结构：ListReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 100"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "素材文件 / 类型过滤"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "按项目过滤（文件）"
+          },
+          "tag_uuid": {
+            "type": "string",
+            "description": "按标签过滤（文件）"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "按设计文件过滤（版本）"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "按存储编号过滤（版本）"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "名称 / 描述模糊匹配"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_version_list"
+    },
+    {
+      "name": "material_version_get",
+      "ffi_symbol": "post_version_get",
+      "title": "版本详情",
+      "description": "版本详情；入参结构：LocateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_version_get"
+    },
+    {
+      "name": "material_version_create",
+      "ffi_symbol": "post_version_create",
+      "title": "新建版本",
+      "description": "新建版本；入参结构：CreateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "版本名称"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "关联设计文件"
+          },
+          "child_uid": {
+            "type": "string",
+            "description": "子对象 id"
+          },
+          "soft_ver": {
+            "type": "string",
+            "description": "软件版本"
+          },
+          "logs": {
+            "type": "string",
+            "description": "版本日志"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "文件存储编号"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "创建人"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_version_create"
+    },
+    {
+      "name": "material_version_update",
+      "ffi_symbol": "post_version_update",
+      "title": "更新版本",
+      "description": "更新版本；入参结构：LocateReq + 版本字段",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          },
+          "name": {
+            "type": "string",
+            "description": "版本名称"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "关联设计文件"
+          },
+          "child_uid": {
+            "type": "string",
+            "description": "子对象 id"
+          },
+          "soft_ver": {
+            "type": "string",
+            "description": "软件版本"
+          },
+          "logs": {
+            "type": "string",
+            "description": "版本日志"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "文件存储编号"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "创建人"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_version_update"
+    },
+    {
+      "name": "material_version_delete",
+      "ffi_symbol": "post_version_delete",
+      "title": "删除版本",
+      "description": "删除版本；入参结构：DeleteReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_version_delete"
+    },
+    {
+      "name": "material_tag_list",
+      "ffi_symbol": "post_tag_list",
+      "title": "标签分页列表",
+      "description": "标签分页列表；入参结构：TagListReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 100"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "素材文件 / 类型过滤"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "按项目过滤（文件）"
+          },
+          "tag_uuid": {
+            "type": "string",
+            "description": "按标签过滤（文件）"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "按设计文件过滤（版本）"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "按存储编号过滤（版本）"
+          },
+          "keyword": {
+            "type": "string",
+            "description": "名称 / 描述模糊匹配"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_tag_list"
+    },
+    {
+      "name": "material_tag_get",
+      "ffi_symbol": "post_tag_get",
+      "title": "标签详情",
+      "description": "标签详情；入参结构：LocateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_tag_get"
+    },
+    {
+      "name": "material_tag_create",
+      "ffi_symbol": "post_tag_create",
+      "title": "新建标签（name 必填）",
+      "description": "新建标签（name 必填）；入参结构：TagCreateReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "标签名称；tag_create 必填"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "关联项目"
+          },
+          "organ_uid": {
+            "type": "string",
+            "description": "关联组织"
+          },
+          "flow_uid": {
+            "type": "string",
+            "description": "关联流程"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "关联类型"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          },
+          "cover": {
+            "type": "string",
+            "description": "封面"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "创建人"
+          },
+          "type_name": {
+            "type": "string",
+            "description": "类型名称；type_create 必填"
+          },
+          "icon": {
+            "type": "string",
+            "description": "类型图标"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "关联设计文件"
+          },
+          "child_uid": {
+            "type": "string",
+            "description": "子对象 id"
+          },
+          "soft_ver": {
+            "type": "string",
+            "description": "软件版本"
+          },
+          "logs": {
+            "type": "string",
+            "description": "版本日志"
+          },
+          "fuid": {
+            "type": "string",
+            "description": "文件存储编号"
+          },
+          "kind": {
+            "type": "string",
+            "description": "general / color / style / scene / element / usage / format"
+          },
+          "color": {
+            "type": "string",
+            "description": "颜色"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序"
+          },
+          "source": {
+            "type": "string",
+            "description": "manual / ai"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_tag_create"
+    },
+    {
+      "name": "material_tag_update",
+      "ffi_symbol": "post_tag_update",
+      "title": "更新标签",
+      "description": "更新标签；入参结构：LocateReq + 标签字段",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键；<=0 视为未提供"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "读取时是否包含已删除"
+          },
+          "name": {
+            "type": "string",
+            "description": "标签名称；tag_create 必填"
+          },
+          "kind": {
+            "type": "string",
+            "description": "general / color / style / scene / element / usage / format"
+          },
+          "color": {
+            "type": "string",
+            "description": "颜色"
+          },
+          "sort": {
+            "type": "integer",
+            "description": "排序"
+          },
+          "source": {
+            "type": "string",
+            "description": "manual / ai"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_tag_update"
+    },
+    {
+      "name": "material_tag_delete",
+      "ffi_symbol": "post_tag_delete",
+      "title": "删除标签",
+      "description": "删除标签；入参结构：DeleteReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_tag_delete"
+    },
+    {
+      "name": "material_file_tag_list",
+      "ffi_symbol": "post_file_tag_list",
+      "title": "读取素材标签",
+      "description": "读取素材标签；入参结构：{file_uuid}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_uuid": {
+            "type": "string",
+            "description": "素材 uuid（必填）"
+          }
+        },
+        "required": [
+          "file_uuid"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_tag_list"
+    },
+    {
+      "name": "material_file_tag_set",
+      "ffi_symbol": "post_file_tag_set",
+      "title": "覆盖 / 追加素材标签",
+      "description": "覆盖 / 追加素材标签；入参结构：FileTagSetReq",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file_uuid": {
+            "type": "string",
+            "description": "素材 uuid（必填）"
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "默认 true，先清空再写入"
+          },
+          "tags": {
+            "type": "array",
+            "description": "标签列表",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag_uuid": {
+                  "type": "string",
+                  "description": "标签 uuid（必填）"
+                },
+                "source": {
+                  "type": "string",
+                  "description": "默认 manual"
+                },
+                "confidence": {
+                  "type": "number",
+                  "description": "默认 1.0，范围 0–1"
+                }
+              },
+              "required": [
+                "tag_uuid"
+              ]
+            }
+          }
+        },
+        "required": [
+          "file_uuid"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "3a3bea1e-e3cb-4765-b0e6-b8d2333bb375:material_file_tag_set"
+    }
+  ]
+}
